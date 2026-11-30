@@ -27,6 +27,7 @@ import java.util.Locale;
 import javax.net.ssl.HostnameVerifier;
 import javax.net.ssl.SSLException;
 import javax.net.ssl.SSLSession;
+import okio.Utf8;
 
 import static okhttp3.internal.Util.verifyAsIpAddress;
 
@@ -44,6 +45,9 @@ public final class OkHostnameVerifier implements HostnameVerifier {
 
   @Override
   public boolean verify(String host, SSLSession session) {
+    if (!isAscii(host)) {
+      return false;
+    }
     try {
       Certificate[] certificates = session.getPeerCertificates();
       return verify(host, (X509Certificate) certificates[0]);
@@ -71,7 +75,7 @@ public final class OkHostnameVerifier implements HostnameVerifier {
 
   /** Returns true if {@code certificate} matches {@code hostname}. */
   private boolean verifyHostname(String hostname, X509Certificate certificate) {
-    hostname = hostname.toLowerCase(Locale.US);
+    hostname = asciiToLowercase(hostname);
     List<String> altNames = getSubjectAltNames(certificate, ALT_DNS_NAME);
     for (String altName : altNames) {
       if (verifyHostname(hostname, altName)) {
@@ -79,6 +83,20 @@ public final class OkHostnameVerifier implements HostnameVerifier {
       }
     }
     return false;
+  }
+
+  /**
+   * This is like {@link String#toLowerCase} except that it does nothing if this contains any
+   * non-ASCII characters. We want to avoid lower casing special chars like U+212A (Kelvin symbol)
+   * because they can return ASCII characters that match real hostnames.
+   */
+  private static String asciiToLowercase(String s) {
+    return isAscii(s) ? s.toLowerCase(Locale.US) : s;
+  }
+
+  /** Returns true if the {@link String} is ASCII encoded (0-127). */
+  private static boolean isAscii(String s) {
+    return s.length() == (int) Utf8.size(s);
   }
 
   public static List<String> allSubjectAltNames(X509Certificate certificate) {
@@ -157,7 +175,7 @@ public final class OkHostnameVerifier implements HostnameVerifier {
     }
     // hostname and pattern are now absolute domain names.
 
-    pattern = pattern.toLowerCase(Locale.US);
+    pattern = asciiToLowercase(pattern);
     // hostname and pattern are now in lower case -- domain names are case-insensitive.
 
     if (!pattern.contains("*")) {
