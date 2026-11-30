@@ -1,0 +1,21 @@
+schema: osera-patch-evidence/0.1.0
+producer: moderne
+release: 3.14.9.1-backpatch-00001
+baseline: v3.14.9+backpatch.baseline
+fixes:
+  - cve: CVE-2021-0341
+    upstream_fix_url: https://github.com/square/okhttp/commit/f574ea2f5259d9040f264ddeb582fb1ce563f10c
+    advisory_url: https://nvd.nist.gov/vuln/detail/CVE-2021-0341
+    patch_commit_url: https://github.com/moderne-backpatch-alliance/backpatch-okhttp/compare/9276413~1...8068ac3
+    basis: adapted
+    artifacts:
+      - com.squareup.okhttp3:okhttp
+    note: New in this release; ported onto 3.14.9; fixed at 3.14.9.1-backpatch-00001 (backpatch-okhttp@9276413..8068ac3).
+tests:
+  commit: 8068ac3a3d356541a9a32d094dfb83412f24e204
+  command: mvn -B -T1 -pl okhttp-tests -am -Dmaven.test.failure.ignore=true clean test
+  runtime: OpenJDK 9.0.4, Apache Maven 3.9.16
+  report: okhttp-3.14.9.1-backpatch-00001-tests.zip
+  report_sha256: 3d6cca7893099a0ed96ce4a44ecaaee142f194056f8f841cc800088d6d088c9e
+  result: pass
+  note: "2322 tests at the patch commit, 28 of them skipped by the suite, 0 failed, 0 errors. Built on OpenJDK 9.0.4 (macOS x64) with Maven 3.9.16 (Central's okhttp 3.14.9 jar names Build-Jdk 9.0.4; the baseline built here equals Central's jar, 200 of 200 classes). The suite, okhttp-tests and the modules it builds in-reactor (okhttp-testing-support, okhttp-tls, mockwebserver, okhttp-urlconnection, logging-interceptor), runs on OpenJDK 9.0.4 linux-x64 in Docker: InterceptorTest.connectTimeout fills a listen backlog and expects the next connect to time out, which holds on Linux, while macOS refuses the connection. Upstream's test specialKInCert is not ported: 3.14's okhttp-tls HeldCertificate helper writes the Kelvin sign subject alternative name as \"*.com\" (read back from the certificate), so its k.com check fails with the fix in place; specialKInExternalCert covers the behaviour with real certificate bytes."
