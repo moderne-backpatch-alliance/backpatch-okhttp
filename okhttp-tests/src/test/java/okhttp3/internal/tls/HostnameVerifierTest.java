@@ -645,6 +645,19 @@ public final class HostnameVerifierTest {
     assertThat(localVerifier.verify("\uD83D\uDCA9.com", session)).isFalse();
   }
 
+  @Test public void verifyMalformedSurrogateHostname() throws Exception {
+    // A hostname with an unpaired UTF-16 surrogate is not ASCII and must be rejected, not
+    // matched against the wildcard. https://github.com/square/okhttp/issues/6357
+    HeldCertificate heldCertificate = new HeldCertificate.Builder()
+        .commonName("Foo Corp")
+        .addSubjectAlternativeName("*.com")
+        .build();
+    SSLSession session = session(heldCertificate.certificatePem());
+    assertThat(verifier.verify("example.com", session)).isTrue();
+    assertThat(verifier.verify("\uD800.com", session)).isFalse();
+    assertThat(verifier.verify("\uDC00.com", session)).isFalse();
+  }
+
   @Test public void verifyAsIpAddress() {
     // IPv4
     assertThat(Util.verifyAsIpAddress("127.0.0.1")).isTrue();

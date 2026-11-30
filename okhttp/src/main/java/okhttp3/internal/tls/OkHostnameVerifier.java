@@ -27,7 +27,6 @@ import java.util.Locale;
 import javax.net.ssl.HostnameVerifier;
 import javax.net.ssl.SSLException;
 import javax.net.ssl.SSLSession;
-import okio.Utf8;
 
 import static okhttp3.internal.Util.verifyAsIpAddress;
 
@@ -96,7 +95,11 @@ public final class OkHostnameVerifier implements HostnameVerifier {
 
   /** Returns true if the {@link String} is ASCII encoded (0-127). */
   private static boolean isAscii(String s) {
-    return s.length() == (int) Utf8.size(s);
+    for (int i = 0; i < s.length(); i++) {
+      char c = s.charAt(i);
+      if (c >= '\u0080') return false;
+    }
+    return true;
   }
 
   public static List<String> allSubjectAltNames(X509Certificate certificate) {
